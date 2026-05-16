@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Slayer: 高校数学Ⅰ・統合EDITION</title>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root { --primary: #3b82f6; --accent: #f59e0b; --danger: #ef4444; --success: #10b981; --dark: #1e293b; --boss: #a855f7; --gold: linear-gradient(45deg, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c); }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #f8fafc; margin: 0; overflow-x: hidden; }
+        .game-container { max-width: 650px; margin: 10px auto; background: var(--dark); border-radius: 20px; padding: 20px; border: 2px solid #334155; position: relative; box-shadow: 0 0 50px rgba(0,0,0,0.5); transition: all 0.3s; }
+        .btn-cleared { background: var(--gold) !important; color: #4a3703 !important; border: 2px solid #fff !important; animation: shine 3s infinite linear; }
+        @keyframes shine { 0% { filter: brightness(1); } 50% { filter: brightness(1.2); box-shadow: 0 0 15px rgba(252, 246, 186, 0.5); } 100% { filter: brightness(1); } }
+        .clear-mode { border-color: var(--success); box-shadow: 0 0 40px rgba(16, 185, 129, 0.4); }
+        .boss-mode { border-color: var(--boss); box-shadow: 0 0 60px rgba(168, 85, 247, 0.6); transform: scale(1.02); }
+        .status-bar { display: flex; justify-content: space-between; font-weight: bold; font-size: 0.9rem; align-items: center; margin-bottom: 5px; }
+        .hp-container { width: 100%; height: 12px; background: #334155; border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+        #hp-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #10b981, #3b82f6); transition: width 0.3s; }
+        .timer-container { font-size: 2.5rem; color: var(--accent); text-align: center; font-family: monospace; text-shadow: 0 0 10px rgba(245,158,11,0.3); margin-bottom: 10px; }
+        .display-area { min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); border-radius: 15px; margin: 15px 0; padding: 25px; border: 1px solid #475569; position: relative; }
+        .combo-badge { position: absolute; top: 10px; right: 10px; background: var(--accent); color: #000; padding: 5px 15px; border-radius: 20px; font-weight: bold; display: none; z-index: 10; animation: pop 0.3s ease; }
+        .choice-grid { display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%; }
+        @media(min-width: 480px) { .choice-grid.short-text { grid-template-columns: 1fr 1fr; } }
+        .btn { padding: 15px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 1.1rem; transition: 0.2s; outline: none; }
+        .btn-choice { background: #334155; color: white; border: 1px solid #475569; position: relative; text-align: left; padding-left: 20px; }
+        .btn-choice.correct { background: var(--success) !important; border-color: var(--success); }
+        .btn-choice.wrong { background: var(--danger) !important; border-color: var(--danger); }
+        .btn-choice.reveal-correct { background: #065f46 !important; border-color: var(--success); animation: pulse-correct 1s infinite; }
+        @keyframes pulse-correct { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+        .btn-main { background: var(--primary); color: white; width: 100%; margin-top: 15px; }
+        .btn-challenge { background: var(--boss); color: white; width: 100%; margin-top: 15px; border: 2px solid #fff; }
+        .log-area { background: #000; padding: 15px; border-radius: 10px; font-family: monospace; font-size: 0.75rem; max-height: 250px; overflow-y: auto; margin-top: 15px; color: #94a3b8; border: 1px solid #334155; }
+        .hidden { display: none !important; }
+        .invisible { visibility: hidden !important; }
+        .selection-panel { background: rgba(168, 85, 247, 0.1); border: 1px solid var(--boss); border-radius: 15px; padding: 15px; margin-top: 15px; text-align: left; }
+        .selection-panel h3 { margin-top: 0; font-size: 1rem; color: var(--boss); text-align: center; }
+        .check-item { display: flex; align-items: center; margin: 8px 0; cursor: pointer; font-size: 1rem; }
+        .check-item input { margin-right: 12px; transform: scale(1.3); }
+        .log-item { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #334155; line-height: 1.5; }
+    </style>
+</head>
+<body onload="initApp()">
+
+<div class="game-container" id="game-wrap">
+    <div id="screen-menu">
+        <h1 style="text-align:center; color: var(--primary); margin-bottom:5px;">数Ⅰマスター</h1>
+        <p style="text-align:center; opacity:0.6; margin-top:0; font-size:0.85rem;">数と式 ＆ 集合と命題</p>
+        <p style="text-align:center; opacity:0.8; font-size: 0.9rem;">【クリア条件】<br>5:00 到達 または 15連続正解</p>
+        <div style="display:grid; gap:12px; margin-top: 20px;">
+            <button id="btn-shiki" class="btn btn-main" onclick="startGame('shiki')">第1章 数と式</button>
+            <button id="btn-meidai" class="btn btn-main" onclick="startGame('meidai')">第2章 集合と命題</button>
+            <button id="btn-challenge-toggle" class="btn btn-challenge" onclick="toggleBossSelection()">🔥 ボスチャレンジ設定 🔥</button>
+            <div id="boss-selection" class="selection-panel hidden">
+                <h3>挑戦する章を選択</h3>
+                <label class="check-item"><input type="checkbox" class="boss-check" value="shiki" checked> 第1章 数と式</label>
+                <label class="check-item"><input type="checkbox" class="boss-check" value="meidai" checked> 第2章 集合と命題</label>
+                <button id="btn-challenge" class="btn btn-challenge" style="margin-top:10px;" onclick="startGame('challenge')">開始！</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-game" class="hidden">
+        <div class="status-bar">
+            <span id="hp-label">LIFE: 4</span>
+            <button style="background:#475569; color:white; border:none; border-radius:8px; padding:5px 10px; cursor:pointer;" onclick="location.reload()">終了</button>
+        </div>
+        <div class="hp-container"><div id="hp-fill"></div></div>
+        <div class="timer-container" id="timer">03:00</div>
+        
+        <div class="display-area">
+            <div id="combo" class="combo-badge">0 COMBO!</div>
+            <div id="boss-label" class="hidden" style="color:var(--boss); font-weight:bold; margin-bottom:10px; font-size:1.4rem;">⚠️ ULTRA BOSS WARNING ⚠️</div>
+            <div id="question-text" style="font-size:1.3rem; text-align:center; line-height:1.8; width:100%; word-break: break-all;"></div>
+            <div id="guide-text" style="font-size:0.9rem; color:var(--accent); margin-top:20px;">思考中... 答えが出たら選択肢をオープン</div>
+        </div>
+        
+        <button id="btn-show-choices" class="btn btn-main" onclick="showChoices()">選択肢を表示</button>
+        <div id="choice-area" class="choice-grid hidden"></div>
+        <button id="btn-next" class="btn btn-main hidden" onclick="nextQuestion()">次へ進む (Enter)</button>
+    </div>
+
+    <div id="screen-result" class="hidden">
+        <h2 style="text-align:center;" id="result-title">RESULT</h2>
+        <div style="font-size:3.5rem; text-align:center; margin:10px 0;" id="final-status">STATUS</div>
+        <div id="final-score-detail" style="text-align:center; margin-bottom:10px;"></div>
+        <div id="review-log" class="log-area hidden"></div>
+        <button class="btn btn-main" onclick="location.reload()">戻る</button>
+    </div>
+</div>
+
+<script>
+    let state = { hp: 100, combo: 0, timeLeft: 180, timer: null, currentQ: null, isLocked: false, correctCount: 0, mode: '', isBoss: false, history: [], selectedBossModes: [] };
+    const ALL_CHALLENGE_MODES = ['shiki', 'meidai'];
+
+    function initApp() { checkAchievements(); }
+
+    function checkAchievements() {
+        const modes = [
+            { id: 'btn-shiki', key: 'clear_shiki' },
+            { id: 'btn-meidai', key: 'clear_meidai' },
+            { id: 'btn-challenge-toggle', key: 'clear_challenge' }
+        ];
+        modes.forEach(m => {
+            if(sessionStorage.getItem(m.key)) {
+                const btn = document.getElementById(m.id);
+                if(btn) {
+                    btn.classList.add('btn-cleared');
+                    if(!btn.innerHTML.includes('👑')) btn.innerHTML += ' 👑';
+                }
+            }
+        });
+    }
+
+    function toggleBossSelection() {
+        const panel = document.getElementById('boss-selection');
+        panel.classList.toggle('hidden');
+    }
+
+    // 数式成形用の補助ヘルパー関数群
+    function fmt(c, v = "") {
+        if (c === 0) return "";
+        if (c === 1) return v || "1";
+        if (c === -1) return "-" + (v || "");
+        return c + v;
+    }
+
+    function fmtS(c, v = "") {
+        if (c === 0) return "";
+        if (v === "") return (c > 0 ? "+" : "") + c;
+        return (c > 0 ? "+" : "") + fmt(c, v);
+    }
+
+    const generators = {
+        // --- 第1章: 数と式 ---
+        shiki: (isBoss) => {
+            const r = (min, max) => {
+                let res = 0; while(res === 0) res = Math.floor(Math.random() * (max - min + 1)) + min; return res;
+            };
+            const rPos = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+            let type = isBoss ? rPos(4, 5) : rPos(0, 3);
+
+            if (type === 0) {
+                // 1. 式の展開 (たすき掛けパターン)
+                const a = rPos(2, 5), b = r(-4, 5), c = rPos(1, 4), d = r(-5, 5);
+                const q = `次の式を展開せよ。<br>\\( (${fmt(a, "x")} ${fmtS(b)})(${fmt(c, "x")} ${fmtS(d)}) \\)`;
+                const rx2 = a * c, rx = a * d + b * c, rc = b * d;
+                const ans = `\\( ${fmt(rx2, "x^2")} ${fmtS(rx, "x")} ${fmtS(rc)} \\)`;
+                
+                return {
+                    q, ans, short: true,
+                    choices: [
+                        ans,
+                        `\\( ${fmt(rx2, "x^2")} ${fmtS(rx + 2, "x")} ${fmtS(rc - 1)} \\)`,
+                        `\\( ${fmt(a + c, "x^2")} ${fmtS(rx, "x")} ${fmtS(rc + 3)} \\)`,
+                        `\\( ${fmt(rx2, "x^2")} ${fmtS(-rx, "x")} ${fmtS(-rc)} \\)`
+                    ]
+                };
+            }
+            else if (type === 1) {
+                // 2. 因数分解 (たすき掛け)
+                const a = rPos(1, 3), b = r(-3, 4), c = rPos(2, 4), d = r(-4, 4);
+                if((a * d + b * c) === 0 || b === 0 || d === 0) return generators.shiki(false);
+                const rx2 = a * c, rx = a * d + b * c, rc = b * d;
+                
+                const q = `次の式を因数分解せよ。<br>\\( ${fmt(rx2, "x^2")} ${fmtS(rx, "x")} ${fmtS(rc)} \\)`;
+                const ans = `\\( (${fmt(a, "x")} ${fmtS(b)})(${fmt(c, "x")} ${fmtS(d)}) \\)`;
+                return {
+                    q, ans, short: true,
+                    choices: [
+                        ans,
+                        `\\( (${fmt(a, "x")} ${fmtS(-b)})(${fmt(c, "x")} ${fmtS(d)}) \\)`,
+                        `\\( (${fmt(c, "x")} ${fmtS(b)})(${fmt(a, "x")} ${fmtS(d)}) \\)`,
+                        `\\( (${fmt(a, "x")} ${fmtS(d)})(${fmt(c, "x")} ${fmtS(b)}) \\)`
+                    ]
+                };
+            }
+            else if (type === 2) {
+                // 3. 分母の有理化
+                const arr = [[3, 2], [5, 3], [5, 2], [7, 5]];
+                const pair = arr[rPos(0, arr.length - 1)];
+                const a = pair[0], b = pair[1], top = rPos(2, 4);
+                const diff = a - b;
+                
+                const q = `次の式の分母を有理化せよ。<br>\\( \\frac{${top}}{\\sqrt{${a}} - \\sqrt{${b}}} \\)`;
+                let ans = diff === 1 ? `\\( ${top}(\\sqrt{${a}} + \\sqrt{${b}}) \\)` : `\\( \\frac{${top}(\\sqrt{${a}} + \\sqrt{${b}})}{${diff}} \\)`;
+                return {
+                    q, ans, short: true,
+                    choices: [
+                        ans,
+                        `\\( \\frac{${top}(\\sqrt{${a}} - \\sqrt{${b}})}{${diff}} \\)`,
+                        `\\( ${top}(\\sqrt{${a}} - \\sqrt{${b}}) \\)`,
+                        `\\( \\frac{\\sqrt{${a}} + \\sqrt{${b}}}{${top}} \\)`
+                    ]
+                };
+            }
+            else if (type === 3) {
+                // 4. 絶対値不等式 (|x - a| < b)
+                const a = r(-5, 6), b = rPos(2, 8);
+                // aが負数のとき |x - (-3)| => |x + 3| となる数式処理
+                const innerStr = a === 0 ? "x" : `x ${fmtS(-a)}`;
+                const q = `次の不等式を解け。<br>\\( |${innerStr}| < ${b} \\)`;
+                const ans = `\\( ${a - b} < x < ${a + b} \\)`;
+                return {
+                    q, ans, short: true,
+                    choices: [
+                        ans,
+                        `\\( x < ${a - b}, ${a + b} < x \\)`,
+                        `\\( x < ${a + b} \\)`,
+                        `\\( ${a - b} \\le x \\le ${a + b} \\)`
+                    ]
+                };
+            }
+            else if (type === 4) {
+                // 5. [BOSS] 3乗の展開・因数分解
+                const choice = Math.random() > 0.5;
+                if (choice) {
+                    const q = `次の式を展開せよ。<br>\\( (x - 3y)^3 \\)`;
+                    const ans = `\\( x^3 - 9x^2y + 27xy^2 - 27y^3 \\)`;
+                    return {
+                        q, ans, short: false,
+                        choices: [
+                            ans,
+                            `\\( x^3 - 3x^2y + 9xy^2 - 27y^3 \\)`,
+                            `\\( x^3 - 27y^3 \\)`,
+                            `\\( x^3 - 9x^2y - 27xy^2 - 27y^3 \\)`
+                        ]
+                    };
+                } else {
+                    const q = `次の式を因数分解せよ。<br>\\( 64x^3 - 125y^3 \\)`;
+                    const ans = `\\( (4x - 5y)(16x^2 + 20xy + 25y^2) \\)`;
+                    return {
+                        q, ans, short: false,
+                        choices: [
+                            ans,
+                            `\\( (4x - 5y)(16x^2 - 20xy + 25y^2) \\)`,
+                            `\\( (4x - 5y)^3 \\)`,
+                            `\\( (8x - 5y)(8x^2 + 20xy + 25y^2) \\)`
+                        ]
+                    };
+                }
+            }
+            else {
+                // 6. [BOSS] 2重根号の簡素化
+                const pairs = [[5, 2, 7, 10], [3, 2, 5, 6], [4, 3, 7, 12], [5, 3, 8, 15]];
+                const p = pairs[rPos(0, pairs.length - 1)];
+                const sign = Math.random() > 0.5 ? 1 : -1;
+                
+                const q = `次の2重根号を外して簡素化せよ。<br>\\( \\sqrt{${p[2]} ${sign > 0 ? '+' : '-'} 2\\sqrt{${p[3]}}} \\)`;
+                const ans = `\\( \\sqrt{${p[0]}} ${sign > 0 ? '+' : '-'} \\sqrt{${p[1]}} \\)`;
+                return {
+                    q, ans, short: true,
+                    choices: [
+                        ans,
+                        `\\( \\sqrt{${p[2]}} + \\sqrt{${p[3]}} \\)`,
+                        `\\( \\sqrt{${p[0]}} ${sign > 0 ? '-' : '+'} \\sqrt{${p[1]}} \\)`,
+                        `\\( ${p[0]} + \\sqrt{${p[1]}} \\)`
+                    ]
+                };
+            }
+        },
+
+        // --- 第2章: 集合と命題 ---
+        meidai: (isBoss) => {
+            const rPos = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            let type = isBoss ? rPos(2, 3) : rPos(0, 1);
+
+            if (type === 0) {
+                // 1. 必要条件・十分条件
+                const conds = [
+                    { q: "\\( x = 1 \\) は \\( x^2 = x \\) であるための何条件か。", a: "十分条件であるが、必要条件ではない" },
+                    { q: "\\( x^2 = x \\) は \\( x = 1 \\) であるための何条件か。", a: "必要条件であるが、十分条件ではない" },
+                    { q: "\\( m, n \\text{ がともに偶数であること} \\) は、\\( mn \\text{ が4の倍数であること} \\) の何条件か。", a: "十分条件であるが、必要条件ではない" },
+                    { q: "\\( x+y > 0 \\) は、\\( x>0 \\text{ かつ } y>0 \\) であるための何条件か。", a: "必要条件であるが、十分条件ではない" },
+                    { q: "\\( (x-1)(y-2) = 0 \\) は、\\( x=1 \\text{ または } y=2 \\) であるための何条件か。", a: "必要十分条件である" }
+                ];
+                const target = conds[rPos(0, conds.length - 1)];
+                return {
+                    q: `空欄に適する条件を答えよ。<br>${target.q}`, ans: target.a, short: false,
+                    choices: [
+                        "十分条件であるが、必要条件ではない",
+                        "必要条件であるが、十分条件ではない",
+                        "必要十分条件である",
+                        "必要条件でも十分条件でもない"
+                    ]
+                };
+            }
+            else if (type === 1) {
+                // 2. 命題の真偽判定
+                const meidais = [
+                    { q: "\\text{実数 } x \\text{ について、} x^2 = x \\Rightarrow x = 1", a: "偽 (反例: x = 0)" },
+                    { q: "\\text{実数 } x \\text{ について、} -7 < x < \\sqrt{7} \\Rightarrow x < 3", a: "真" },
+                    { q: "\\text{整数 } n \\text{ について、} |n| < 1 \\Rightarrow n = 0", a: "真" },
+                    { q: "\\text{自然数 } n \\text{ について、} n \\text{ が4の倍数 } \\Rightarrow n \\text{ が8の倍数}", a: "偽 (反例: n = 4)" }
+                ];
+                const target = meidais[rPos(0, meidais.length - 1)];
+                return {
+                    q: `次の命題の真偽を調べよ。<br>\\( \\lceil \\) ${target.q} \\( \\rfloor \\)`, ans: target.a, short: false,
+                    choices: [
+                        "真",
+                        "偽 (反例: x = 0)",
+                        "偽 (反例: n = 4)",
+                        "偽 (反例は存在しない)"
+                    ]
+                };
+            }
+            else if (type === 2) {
+                // 3. [BOSS] 集合の演算 (不等式範囲)
+                const q = `全体集合を実数全体とする。<br>\\( A = \\{x \\mid -1 \\le x < 5\\} \\), \\( B = \\{x \\mid -3 < x \\le 4\\} \\) とするとき、共通部分 \\( A \\cap B \\) を求めよ。`;
+                const ans = `\\( \\{x \\mid -1 \\le x \\le 4\\} \\)`;
+                return {
+                    q, ans, short: false,
+                    choices: [
+                        ans,
+                        `\\( \\{x \\mid -3 < x < 5\\} \\)`,
+                        `\\( \\{x \\mid -1 \\le x < 5\\} \\)`,
+                        `\\( \\{x \\mid -3 < x \\le 4\\} \\)`
+                    ]
+                };
+            }
+            else {
+                // 4. [BOSS] 集合の要素の個数・約数集合
+                const q = `\\( A = \\{ n \\mid n \\text{ は 12 の約数 } \\} \\), \\( B = \\{ n \\mid n \\text{ は 20 の約数 } \\} \\) とするとき、\\( A \\cap B \\) の全要素の集合を求めよ。`;
+                const ans = `\\( \\{1, 2, 4\\} \\)`;
+                return {
+                    q, ans, short: true,
+                    choices: [
+                        ans,
+                        `\\( \\{1, 2, 3, 4\\} \\)`,
+                        `\\( \\{1, 2\\} \\)`,
+                        `\\( \\{1, 2, 4, 6\\} \\)`
+                    ]
+                };
+            }
+        }
+    };
+
+    function startGame(mode) {
+        let selectedModes = [];
+        if (mode === 'challenge') {
+            const checks = document.querySelectorAll('.boss-check:checked');
+            checks.forEach(c => selectedModes.push(c.value));
+            if (selectedModes.length === 0) { alert("少なくとも1つの章を選択してください。"); return; }
+        }
+        state = { hp: 100, combo: 0, timeLeft: 180, timer: null, currentQ: null, isLocked: false, correctCount: 0, mode: mode, history: [], selectedBossModes: selectedModes };
+        document.getElementById('screen-menu').classList.add('hidden');
+        document.getElementById('screen-game').classList.remove('hidden');
+        
+        document.getElementById('hp-fill').style.width = `100%`;
+        document.getElementById('hp-label').innerText = `LIFE: 4`;
+        
+        state.timer = setInterval(tick, 1000);
+        nextQuestion();
+    }
+
+    function tick() {
+        state.timeLeft--;
+        const m = Math.floor(state.timeLeft / 60), s = Math.floor(state.timeLeft % 60);
+        document.getElementById('timer').innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        if (state.timeLeft <= 0) endGame("TIME UP", false);
+        if (state.timeLeft >= 300) endGame("TIME GOAL!", true);
+    }
+
+    function nextQuestion() {
+        state.isLocked = false;
+        document.getElementById('question-text').classList.remove('invisible');
+        document.getElementById('guide-text').classList.remove('invisible');
+        
+        if (state.mode === 'challenge') {
+            state.isBoss = true;
+            const randomMode = state.selectedBossModes[Math.floor(Math.random() * state.selectedBossModes.length)];
+            state.currentQ = generators[randomMode](true);
+        } else {
+            state.isBoss = (state.correctCount > 0 && (state.correctCount + 1) % 5 === 0);
+            state.currentQ = generators[state.mode](state.isBoss);
+        }
+        
+        document.getElementById('boss-label').classList.toggle('hidden', !state.isBoss);
+        document.getElementById('game-wrap').classList.toggle('boss-mode', state.isBoss);
+        document.getElementById('btn-show-choices').classList.remove('hidden');
+        document.getElementById('choice-area').classList.add('hidden');
+        document.getElementById('btn-next').classList.add('hidden');
+        
+        document.getElementById('question-text').style.fontSize = "1.3rem";
+        document.getElementById('question-text').innerHTML = state.currentQ.q;
+        document.getElementById('guide-text').innerText = "思考中... 答えが出たら選択肢をオープン";
+        
+        MathJax.typesetPromise();
+    }
+
+    function showChoices() {
+        document.getElementById('btn-show-choices').classList.add('hidden');
+        document.getElementById('guide-text').classList.add('invisible');
+        
+        document.getElementById('question-text').style.fontSize = "1.05rem";
+        
+        const area = document.getElementById('choice-area');
+        area.innerHTML = ''; 
+        area.classList.remove('hidden');
+        
+        if (state.currentQ.short) {
+            area.classList.add('short-text');
+        } else {
+            area.classList.remove('short-text');
+        }
+        
+        let uniqueChoices = [...new Set(state.currentQ.choices)];
+        uniqueChoices.sort(() => Math.random() - 0.5).forEach(item => {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-choice';
+            btn.innerHTML = item;
+            if(item === state.currentQ.ans) btn.id = "correct-choice-btn";
+            btn.onclick = () => checkAnswer(btn, item, item === state.currentQ.ans);
+            area.appendChild(btn);
+        });
+        MathJax.typesetPromise([area]);
+    }
+
+    function checkAnswer(btn, selected, isCorrect) {
+        if (state.isLocked) return;
+        state.isLocked = true;
+        
+        state.history.push({ q: state.currentQ.q, correct: isCorrect, userAns: selected, correctAns: state.currentQ.ans });
+        
+        if (isCorrect) {
+            btn.classList.add('correct'); 
+            state.combo++; state.correctCount++;
+            const bonus = state.isBoss ? 30 : 15;
+            state.timeLeft += bonus;
+            document.getElementById('combo').innerText = `${state.combo} COMBO!`;
+            document.getElementById('combo').style.display = state.combo > 1 ? 'block' : 'none';
+            if (state.combo >= 15) { setTimeout(() => endGame("COMBO GOAL!", true), 600); return; }
+        } else {
+            btn.classList.add('wrong');
+            if(document.getElementById('correct-choice-btn')) document.getElementById('correct-choice-btn').classList.add('reveal-correct');
+            state.combo = 0; state.hp -= 25; state.timeLeft = Math.max(0, state.timeLeft - 15);
+            document.getElementById('hp-fill').style.width = `${state.hp}%`;
+            document.getElementById('hp-label').innerText = `LIFE: ${Math.max(0, Math.ceil(state.hp/25))}`;
+            document.getElementById('combo').style.display = 'none';
+        }
+        
+        if (state.hp <= 0) setTimeout(() => endGame("GAME OVER", false), 600);
+        else document.getElementById('btn-next').classList.remove('hidden');
+    }
+
+    function endGame(title, isClear) {
+        clearInterval(state.timer);
+        const finalStatus = document.getElementById('final-status');
+        if(isClear) {
+            if (state.mode === 'challenge') {
+                const isAllSelected = ALL_CHALLENGE_MODES.every(m => state.selectedBossModes.includes(m));
+                if (isAllSelected) sessionStorage.setItem('clear_' + state.mode, 'true');
+            } else { sessionStorage.setItem('clear_' + state.mode, 'true'); }
+            finalStatus.innerText = "CLEAR!";
+            finalStatus.style.color = "var(--success)";
+        } else {
+            finalStatus.innerText = "GAME OVER";
+            finalStatus.style.color = "var(--danger)";
+        }
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById('screen-result').classList.remove('hidden');
+        document.getElementById('result-title').innerText = title;
+        
+        const logArea = document.getElementById('review-log');
+        logArea.classList.remove('hidden');
+        logArea.innerHTML = '<h3 style="margin-top:0; color:var(--accent);">復習ログ</h3>';
+        
+        state.history.forEach((item, index) => {
+            const logItem = document.createElement('div');
+            logItem.className = 'log-item';
+            logItem.style.color = item.correct ? 'var(--success)' : 'var(--danger)';
+            logItem.innerHTML = `
+                <strong>${item.correct ? '◯' : '×'} 問${index+1}:</strong> ${item.q}<br>
+                ${item.correct ? '正解: ' : '不正解! あなた: '}${item.userAns} <br> ➔ 正解: ${item.correctAns}
+            `;
+            logArea.prepend(logItem);
+        });
+        MathJax.typesetPromise([logArea]);
+        checkAchievements();
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const nextBtn = document.getElementById('btn-next');
+            if (!nextBtn.classList.contains('hidden')) nextQuestion();
+            else if (!document.getElementById('btn-show-choices').classList.contains('hidden') && !document.getElementById('screen-game').classList.contains('hidden')) showChoices();
+        }
+    });
+</script>
+</body>
+</html>
